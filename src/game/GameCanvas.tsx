@@ -1,8 +1,14 @@
 
-import React, { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
+import React, { useEffect, useRef, forwardRef, useImperativeHandle, useMemo } from 'react';
 import * as THREE from 'three';
 import { GameStatus, Lane, GameAction, PowerUpType, UpgradeLevels, GlitchType, Difficulty, SkillType } from '../types';
 import { LANE_WIDTH, GRAVITY, JUMP_FORCE, LEVELS, COLORS, POWERUP_CONFIG, COIN_CONFIG, INFINITE_SCALING, ENEMY_CONFIG, DIFFICULTY_MODS, CHARACTERS } from '../config';
+import { GameContext } from './context';
+import { createWorld } from './world';
+import { syncPlayerMesh } from './player';
+import { activateSkill as runSkill } from './skills';
+import { createSpawners } from './spawner';
+import { createParticleFx } from './particles';
 
 interface GameCanvasProps {
   status: GameStatus;
@@ -103,107 +109,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   const createExplosionRef = useRef<(pos: THREE.Vector3) => void>(() => {});
   const spawnCoinRef = useRef<(zPos: number) => void>(() => {});
 
-  // Function to update player mesh based on character
-  const updatePlayerMesh = (scene: THREE.Scene) => {
-      if (playerRef.current) {
-          scene.remove(playerRef.current);
-      }
 
-      const charConfig = CHARACTERS.find(c => c.id === selectedCharacterIdRef.current) || CHARACTERS[0];
-      
-      let playerGeo;
-      if (charConfig.shape === 'SPHERE') {
-          playerGeo = new THREE.SphereGeometry(0.6, 16, 16);
-      } else if (charConfig.shape === 'TETRA') {
-          playerGeo = new THREE.TetrahedronGeometry(0.7);
-      } else {
-          playerGeo = new THREE.BoxGeometry(1, 1, 1);
-      }
-
-      const playerMat = new THREE.MeshStandardMaterial({ 
-        color: charConfig.color, 
-        emissive: charConfig.emissive, 
-        emissiveIntensity: 0.5
-      });
-      
-      const player = new THREE.Mesh(playerGeo, playerMat);
-      player.castShadow = true;
-      
-      if (charConfig.shape === 'TETRA') {
-          player.rotation.x = -Math.PI / 4;
-          player.rotation.y = Math.PI / 4;
-      }
-
-      scene.add(player);
-      playerRef.current = player;
-
-      const shieldGeo = new THREE.SphereGeometry(1.2, 16, 16);
-      const shieldMat = new THREE.MeshBasicMaterial({ 
-        color: COLORS.POWERUPS[PowerUpType.SHIELD], transparent: true, opacity: 0.3, wireframe: true
-      });
-      const shield = new THREE.Mesh(shieldGeo, shieldMat);
-      shield.visible = false;
-      player.add(shield);
-      shieldMeshRef.current = shield;
+  // Shared context for the extracted game modules (all stable refs)
+  const ctx: GameContext = {
+    sceneRef, playerRef, shieldMeshRef, gridRef, particlesRef,
+    activeEffectsRef, trailRef, obstaclesRef, enemiesRef, coinsRef,
+    powerUpsRef, platformsRef, gapsRef, lastPowerUpZRef,
+    activeGlitchesRef, selectedCharacterIdRef,
+    activeSkillRef, skillActiveTimeRef, skillCooldownRef,
+    createExplosionRef, spawnCoinRef
   };
-
-  const activateSkill = () => {
-      if (skillCooldownRef.current > 0) return;
-      
-      const charConfig = CHARACTERS.find(c => c.id === selectedCharacterIdRef.current) || CHARACTERS[0];
-      const skill = charConfig.skillId;
-      
-      activeSkillRef.current = skill;
-      skillCooldownRef.current = charConfig.skillCooldown;
-      skillActiveTimeRef.current = charConfig.skillDuration || 0;
-
-      // Immediate Effects
-      if (skill === 'BLAST') {
-          // Destroy obstacles in front (Beam blast)
-          const playerZ = 0; 
-          
-          // Create visual beam
-          const beamGeo = new THREE.CylinderGeometry(0.5, 2, 40, 8, 1, true);
-          const beamMat = new THREE.MeshBasicMaterial({ color: charConfig.emissive, transparent: true, opacity: 0.8 });
-          const beam = new THREE.Mesh(beamGeo, beamMat);
-          beam.rotation.x = -Math.PI / 2;
-          beam.position.set(playerRef.current?.position.x || 0, 0.5, -20);
-          sceneRef.current?.add(beam);
-          
-          // Animate beam removal
-          setTimeout(() => sceneRef.current?.remove(beam), 300);
-
-          // Destroy logic
-          const laneX = (playerRef.current?.position.x || 0);
-          const laneTolerance = 1.5;
-          
-          const destroyList = (list: THREE.Object3D[]) => {
-              for (let i = list.length - 1; i >= 0; i--) {
-                  const obj = list[i];
-                  if (obj.position.z < 5 && obj.position.z > -50 && Math.abs(obj.position.x - laneX) < laneTolerance) {
-                      createExplosionRef.current(obj.position);
-                      sceneRef.current?.remove(obj);
-                      list.splice(i, 1);
-                  }
-              }
-          };
-          destroyList(obstaclesRef.current);
-          destroyList(enemiesRef.current);
-      } else if (skill === 'ALCHEMY') {
-          // Convert obstacles to coins
-          const radius = 30;
-          for (let i = obstaclesRef.current.length - 1; i >= 0; i--) {
-              const obj = obstaclesRef.current[i];
-              if (obj.position.z < 10 && obj.position.z > -radius) {
-                   createExplosionRef.current(obj.position);
-                   spawnCoinRef.current(obj.position.z);
-                   sceneRef.current?.remove(obj);
-                   obstaclesRef.current.splice(i, 1);
-              }
-          }
-      }
-  };
-
+  const spawners = useMemo(() => createSpawners(ctx), []);
+  const fx = useMemo(() => createParticleFx(ctx), []);
+  const activateSkill = () => runSkill(ctx);
   useImperativeHandle(ref, () => ({
     performAction: (action: GameAction) => {
       if (statusRef.current !== GameStatus.PLAYING) return;
@@ -307,387 +225,24 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
 
   useEffect(() => {
       if (sceneRef.current) {
-          updatePlayerMesh(sceneRef.current);
+          syncPlayerMesh(ctx, sceneRef.current);
       }
   }, [selectedCharacterId]);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const scene = new THREE.Scene();
-    sceneRef.current = scene;
-    const initialConfig = LEVELS[0];
-    scene.background = new THREE.Color(initialConfig.color);
-    scene.fog = new THREE.Fog(initialConfig.color, 10, 50);
+    const world = createWorld(containerRef.current);
+    sceneRef.current = world.scene;
+    cameraRef.current = world.camera;
+    rendererRef.current = world.renderer;
+    gridRef.current = world.grid;
+    particlesRef.current = world.particles;
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 3, 6);
-    camera.lookAt(0, 0, -5);
-    cameraRef.current = camera;
+    syncPlayerMesh(ctx, world.scene);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    containerRef.current.appendChild(renderer.domElement);
-    rendererRef.current = renderer;
-
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-    scene.add(ambientLight);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    dirLight.position.set(5, 10, 5);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-
-    const gridHelper = new THREE.GridHelper(200, 80, 0xffffff, 0x444444);
-    gridHelper.position.y = -0.5;
-    gridHelper.position.z = -50; 
-    scene.add(gridHelper);
-    gridRef.current = gridHelper;
-
-    const particlesCount = 200;
-    const posArray = new Float32Array(particlesCount * 3);
-    for(let i = 0; i < particlesCount * 3; i++) {
-      posArray[i] = (Math.random() - 0.5) * 50; 
-    }
-    const particlesGeo = new THREE.BufferGeometry();
-    particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-    const particlesMat = new THREE.PointsMaterial({
-      size: 0.1, color: 0xffffff, transparent: true, opacity: 0.6
-    });
-    const particles = new THREE.Points(particlesGeo, particlesMat);
-    scene.add(particles);
-    particlesRef.current = particles;
-
-    const planeGeo = new THREE.PlaneGeometry(200, 400);
-    const planeMat = new THREE.MeshStandardMaterial({ color: initialConfig.groundColor, roughness: 0.8 });
-    const plane = new THREE.Mesh(planeGeo, planeMat);
-    plane.rotation.x = -Math.PI / 2;
-    plane.position.y = -0.6;
-    plane.position.z = -50;
-    scene.add(plane);
-
-    updatePlayerMesh(scene);
-
-    const handleResize = () => {
-      if (cameraRef.current && rendererRef.current) {
-        cameraRef.current.aspect = window.innerWidth / window.innerHeight;
-        cameraRef.current.updateProjectionMatrix();
-        rendererRef.current.setSize(window.innerWidth, window.innerHeight);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-
-    const isOccupied = (lane: number, zPos: number) => {
-      // Check Standard Obstacles
-      const stdCheck = obstaclesRef.current.some(obj => 
-          Math.abs(obj.position.z - zPos) < 2 && 
-          Math.abs(obj.position.x - (lane * LANE_WIDTH)) < 0.5
-      );
-      if (stdCheck) return true;
-      
-      // Check Gaps (If we are in a gap, we can't spawn normal stuff unless it's a platform)
-      const gapCheck = gapsRef.current.some(gap => zPos >= gap.zStart && zPos <= gap.zEnd);
-      return gapCheck;
-    };
-
-    const spawnPlatformSequence = (zStart: number) => {
-        const gapLength = 20;
-        
-        // 1. Create Gap Visual
-        const gapGeo = new THREE.PlaneGeometry(LANE_WIDTH * 5, gapLength);
-        const gapMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
-        const gapMesh = new THREE.Mesh(gapGeo, gapMat);
-        gapMesh.rotation.x = -Math.PI / 2;
-        gapMesh.position.set(0, -0.45, zStart + gapLength / 2); // Slightly above ground to cover it
-        scene.add(gapMesh);
-        
-        gapsRef.current.push({
-            zStart: zStart,
-            zEnd: zStart + gapLength,
-            mesh: gapMesh
-        });
-
-        // 2. Spawn Moving Platforms
-        // We spawn 3 platforms
-        const platformCount = 3;
-        const spacing = gapLength / (platformCount + 1);
-        
-        for (let i = 1; i <= platformCount; i++) {
-            const zPos = zStart + (i * spacing);
-            const isHoriz = Math.random() > 0.5;
-            
-            const pGeo = new THREE.BoxGeometry(2.0, 0.2, 2.0);
-            const pMat = new THREE.MeshStandardMaterial({ 
-                color: 0x00ffcc, 
-                emissive: 0x004433, 
-                metalness: 0.8, 
-                roughness: 0.2 
-            });
-            const platform = new THREE.Mesh(pGeo, pMat);
-            
-            platform.position.set(0, 0, zPos); // Start at 0 height
-            platform.castShadow = true;
-            
-            platform.userData = {
-                type: 'PLATFORM',
-                moveType: isHoriz ? 'HORIZ' : 'VERT',
-                speed: 2 + Math.random() * 2,
-                offset: Math.random() * Math.PI * 2,
-                baseY: 0,
-                amp: isHoriz ? 3.5 : 1.0 
-            };
-            
-            scene.add(platform);
-            platformsRef.current.push(platform);
-        }
-    };
-
-    const spawnObstacle = (zPos: number) => {
-      const lanes = [Lane.LEFT, Lane.CENTER, Lane.RIGHT];
-      const lane = lanes[Math.floor(Math.random() * lanes.length)];
-      
-      if (isOccupied(lane, zPos)) return;
-
-      const rand = Math.random();
-      // 10% chance for Moving Platform Gap (if difficulty is high enough or randomly)
-      if (rand < 0.10) {
-          spawnPlatformSequence(zPos);
-          return;
-      }
-
-      let type: 'WALL' | 'HURDLE' | 'BEAM' | 'RAMP' = 'WALL';
-
-      if (rand < 0.25) type = 'HURDLE';
-      else if (rand < 0.45) type = 'BEAM';
-      else if (rand < 0.55) type = 'RAMP';
-      else type = 'WALL';
-
-      let geo, mat, yPos, scaleY;
-      let rotationZ = 0;
-      
-      if (type === 'HURDLE') {
-        geo = new THREE.BoxGeometry(1.5, 0.4, 0.4);
-        mat = new THREE.MeshStandardMaterial({ color: COLORS.OBSTACLE_LOW, roughness: 0.2, emissive: COLORS.OBSTACLE_LOW, emissiveIntensity: 0.5 });
-        yPos = -0.3; 
-        scaleY = 0.4;
-      } else if (type === 'BEAM') {
-        geo = new THREE.BoxGeometry(2.0, 0.4, 0.4);
-        mat = new THREE.MeshStandardMaterial({ color: COLORS.OBSTACLE_FLYING, roughness: 0.2, emissive: COLORS.OBSTACLE_FLYING, emissiveIntensity: 0.5 });
-        yPos = 0.65;
-        scaleY = 0.4;
-      } else if (type === 'RAMP') {
-        geo = new THREE.CylinderGeometry(0.5, 0.5, 2.0, 3);
-        mat = new THREE.MeshStandardMaterial({ 
-            color: 0xFF4500, 
-            roughness: 0.1, 
-            emissive: 0xFF4500, 
-            emissiveIntensity: 0.3,
-            flatShading: true
-        });
-        yPos = -0.25; 
-        scaleY = 0.6;
-        rotationZ = Math.PI / 2;
-      } else {
-        geo = new THREE.BoxGeometry(1, 1, 1);
-        mat = new THREE.MeshStandardMaterial({ color: COLORS.OBSTACLE, roughness: 0.2 });
-        yPos = 0;
-        scaleY = 1;
-      }
-
-      const obs = new THREE.Mesh(geo, mat);
-      obs.position.set(lane * LANE_WIDTH, yPos, zPos);
-      if (type === 'RAMP') {
-          obs.rotation.z = rotationZ;
-          obs.rotation.y = Math.PI / 2;
-      }
-
-      obs.castShadow = true;
-      obs.userData = { 
-        type: 'OBSTACLE', 
-        subType: type,
-        height: scaleY,
-        yPos: yPos
-      };
-      scene.add(obs);
-      obstaclesRef.current.push(obs);
-    };
-
-    const spawnEnemy = (zPos: number) => {
-      const lanes = [Lane.LEFT, Lane.CENTER, Lane.RIGHT];
-      const lane = lanes[Math.floor(Math.random() * lanes.length)];
-      if (isOccupied(lane, zPos)) return;
-      const group = new THREE.Group();
-      const geo = new THREE.TetrahedronGeometry(0.6);
-      const mat = new THREE.MeshStandardMaterial({ 
-          color: COLORS.ENEMY, emissive: COLORS.ENEMY, emissiveIntensity: 0.8, roughness: 0.4
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = true;
-      mesh.rotation.x = -Math.PI / 4;
-      mesh.rotation.z = Math.PI / 8;
-      group.add(mesh);
-      group.position.set(lane * LANE_WIDTH, 0.5, zPos);
-      group.userData = { type: 'ENEMY', timeOffset: Math.random() * 100 };
-      scene.add(group);
-      enemiesRef.current.push(group);
-    };
-
-    const spawnCoin = (zPos: number) => {
-      const lanes = [Lane.LEFT, Lane.CENTER, Lane.RIGHT];
-      const lane = lanes[Math.floor(Math.random() * lanes.length)];
-      if (isOccupied(lane, zPos)) return;
-      for (let i = 0; i < 3; i++) {
-        const group = new THREE.Group();
-        const geo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 16);
-        const mat = new THREE.MeshStandardMaterial({ 
-          color: COLORS.COIN, emissive: COLORS.COIN, emissiveIntensity: 0.6, metalness: 0.8 
-        });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.rotation.x = Math.PI / 2;
-        mesh.rotation.z = Math.PI / 2;
-        group.add(mesh);
-        group.position.set(lane * LANE_WIDTH, 0.5, zPos - (i * 1.2)); 
-        group.userData = { type: 'COIN' };
-        scene.add(group);
-        coinsRef.current.push(group);
-      }
-    };
-    spawnCoinRef.current = spawnCoin;
-
-    const spawnPowerUp = (zPos: number) => {
-      // Anti-spam: prevent powerups from spawning too close to each other
-      if (Math.abs(zPos - lastPowerUpZRef.current) < 100) return;
-      
-      const types = [PowerUpType.SHIELD, PowerUpType.MULTIPLIER, PowerUpType.SPEED];
-      const type = types[Math.floor(Math.random() * types.length)];
-      
-      // Smart lane selection: try to find a free lane instead of just picking one randomly
-      const allLanes = [Lane.LEFT, Lane.CENTER, Lane.RIGHT];
-      const shuffledLanes = allLanes.sort(() => Math.random() - 0.5);
-      
-      let chosenLane = null;
-      for (const lane of shuffledLanes) {
-          if (!isOccupied(lane, zPos)) {
-              chosenLane = lane;
-              break;
-          }
-      }
-      
-      if (chosenLane === null) return; // All lanes blocked
-
-      const group = new THREE.Group();
-      let geo;
-      if (type === PowerUpType.SHIELD) geo = new THREE.IcosahedronGeometry(0.4);
-      else if (type === PowerUpType.MULTIPLIER) geo = new THREE.TorusGeometry(0.3, 0.1, 8, 16);
-      else geo = new THREE.OctahedronGeometry(0.4);
-      const mat = new THREE.MeshStandardMaterial({ 
-        color: COLORS.POWERUPS[type], emissive: COLORS.POWERUPS[type], emissiveIntensity: 0.8
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      group.add(mesh);
-      group.position.set(chosenLane * LANE_WIDTH, 0.5, zPos);
-      group.userData = { type: 'POWERUP', powerUpType: type };
-      scene.add(group);
-      powerUpsRef.current.push(group);
-      
-      lastPowerUpZRef.current = zPos;
-    };
-
-    const createTrail = (pos: THREE.Vector3, rot: THREE.Euler, scale: THREE.Vector3) => {
-        if (!sceneRef.current) return;
-        const charConfig = CHARACTERS.find(c => c.id === selectedCharacterIdRef.current) || CHARACTERS[0];
-        let geo;
-        if (charConfig.shape === 'SPHERE') geo = new THREE.SphereGeometry(0.2, 8, 8);
-        else if (charConfig.shape === 'TETRA') geo = new THREE.TetrahedronGeometry(0.25);
-        else geo = new THREE.BoxGeometry(0.3, 0.3, 0.3);
-
-        const mat = new THREE.MeshBasicMaterial({ 
-            color: charConfig.color, 
-            transparent: true, 
-            opacity: 0.4,
-            wireframe: activeGlitchesRef.current.includes('WIRE_FRAME')
-        });
-        
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.copy(pos);
-        mesh.rotation.copy(rot);
-        mesh.scale.copy(scale).multiplyScalar(0.5); 
-
-        mesh.userData = { life: 1.0 };
-        sceneRef.current.add(mesh);
-        trailRef.current.push(mesh);
-    };
-
-    const createExplosion = (pos: THREE.Vector3) => {
-        const group = new THREE.Group();
-        const charConfig = CHARACTERS.find(c => c.id === selectedCharacterIdRef.current) || CHARACTERS[0];
-        const particleCount = 20;
-        for(let i=0; i<particleCount; i++) {
-            const size = 0.15 + Math.random() * 0.2;
-            const geo = new THREE.BoxGeometry(size, size, size);
-            const mat = new THREE.MeshBasicMaterial({ color: charConfig.color });
-            const mesh = new THREE.Mesh(geo, mat);
-            mesh.position.copy(pos);
-            mesh.position.x += (Math.random() - 0.5) * 0.5;
-            mesh.position.y += (Math.random() - 0.5) * 0.5;
-            mesh.position.z += (Math.random() - 0.5) * 0.5;
-            mesh.userData.velocity = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.8, Math.random() * 0.8 + 0.2, (Math.random() - 0.5) * 0.5 + 0.5
-            );
-            mesh.userData.rotSpeed = new THREE.Vector3(
-                Math.random() * 0.5, Math.random() * 0.5, Math.random() * 0.5
-            );
-            group.add(mesh);
-        }
-        group.userData = { type: 'EXPLOSION', life: 1.0 };
-        sceneRef.current?.add(group);
-        activeEffectsRef.current.push(group);
-    };
-    createExplosionRef.current = createExplosion;
-
-    const createCoinSparkle = (pos: THREE.Vector3) => {
-      const group = new THREE.Group();
-      for(let i=0; i<10; i++) {
-          const size = 0.1 + Math.random() * 0.1;
-          const geo = new THREE.BoxGeometry(size, size, size);
-          const mat = new THREE.MeshBasicMaterial({ color: COLORS.COIN, transparent: true, opacity: 1 });
-          const mesh = new THREE.Mesh(geo, mat);
-          mesh.position.copy(pos);
-          mesh.position.x += (Math.random() - 0.5) * 0.3;
-          mesh.position.y += (Math.random() - 0.5) * 0.3;
-          mesh.userData.velocity = new THREE.Vector3(
-              (Math.random() - 0.5) * 0.4, Math.random() * 0.6 + 0.2, (Math.random() - 0.5) * 0.4
-          );
-          mesh.userData.rotSpeed = new THREE.Vector3(Math.random(), Math.random(), Math.random());
-          group.add(mesh);
-      }
-      group.userData = { type: 'SPARKLE', life: 1.0 }; 
-      scene.add(group);
-      activeEffectsRef.current.push(group);
-    };
-
-    const createLandingDust = (pos: THREE.Vector3) => {
-        const group = new THREE.Group();
-        for(let i=0; i<8; i++) {
-            const size = 0.1 + Math.random() * 0.15;
-            const geo = new THREE.BoxGeometry(size, size, size);
-            const mat = new THREE.MeshBasicMaterial({ color: 0xcccccc, transparent: true, opacity: 0.6 });
-            const mesh = new THREE.Mesh(geo, mat);
-            mesh.position.copy(pos);
-            mesh.position.y = 0.05; 
-            mesh.position.x += (Math.random() - 0.5) * 0.6;
-            mesh.position.z += (Math.random() - 0.5) * 0.6;
-            mesh.userData.velocity = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.2, Math.random() * 0.1, (Math.random() - 0.5) * 0.2
-            );
-            mesh.userData.rotSpeed = new THREE.Vector3(Math.random(), Math.random(), Math.random());
-            group.add(mesh);
-        }
-        group.userData = { type: 'DUST', life: 0.6 }; 
-        scene.add(group);
-        activeEffectsRef.current.push(group);
-    };
-
+    spawnCoinRef.current = spawners.spawnCoin;
+    createExplosionRef.current = fx.createExplosion;
     let lastTime = performance.now();
     let spawnTimer = 0;
     let fogColorTimer = 0;
@@ -895,7 +450,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
         
         if (isPlaying && playerRef.current) {
             if (timeRef.current - lastTrailTime > 0.08) { 
-                createTrail(playerRef.current.position, playerRef.current.rotation, playerRef.current.scale);
+                fx.createTrail(playerRef.current.position, playerRef.current.rotation, playerRef.current.scale);
                 lastTrailTime = timeRef.current;
             }
         }
@@ -968,7 +523,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
           }
           return true; 
         } else {
-          createExplosion(playerRef.current.position.clone());
+          fx.createExplosion(playerRef.current.position.clone());
           playerRef.current.visible = false;
           onCollision();
           return false;
@@ -1092,7 +647,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
         if (player.position.y <= terrainHeight && velocityYRef.current <= 0) {
             if (terrainHeight > -100) {
                 if (velocityYRef.current < -0.1) {
-                    createLandingDust(player.position);
+                    fx.createLandingDust(player.position);
                     impactShakeRef.current = 0.2;
                 }
                 player.position.y = terrainHeight;
@@ -1113,12 +668,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
             spawnTimer = 0;
             const spawnZ = -50;
             if (Math.random() < currentDensity) {
-                if (Math.random() < ENEMY_CONFIG.SPAWN_RATIO) spawnEnemy(spawnZ);
-                else spawnObstacle(spawnZ);
+                if (Math.random() < ENEMY_CONFIG.SPAWN_RATIO) spawners.spawnEnemy(spawnZ);
+                else spawners.spawnObstacle(spawnZ);
             } else if (Math.random() < COIN_CONFIG.SPAWN_CHANCE) {
-                spawnCoin(spawnZ);
+                spawners.spawnCoin(spawnZ);
             } else if (Math.random() < POWERUP_CONFIG.SPAWN_CHANCE) {
-                spawnPowerUp(spawnZ);
+                spawners.spawnPowerUp(spawnZ);
             }
             }
         }
@@ -1191,7 +746,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
                             const diffConfig = DIFFICULTY_MODS[difficultyRef.current];
                             coinsCollectedRef.current += Math.floor(10 * diffConfig.coinMultiplier);
                             scoreRef.current += COIN_CONFIG.POINTS;
-                            createCoinSparkle(obj.position.clone());
+                            fx.createCoinSparkle(obj.position.clone());
                             sceneRef.current?.remove(obj);
                             list.splice(i, 1);
                          }
@@ -1236,7 +791,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
     frameIdRef.current = requestAnimationFrame(loop);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', world.handleResize);
       cancelAnimationFrame(frameIdRef.current);
       if (containerRef.current && rendererRef.current.domElement) {
         containerRef.current.removeChild(rendererRef.current.domElement);
