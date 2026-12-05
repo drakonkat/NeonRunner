@@ -6,60 +6,13 @@ import Controls from './components/Controls';
 import { GameStatus, GameState, GameAction, PowerUpType, PersistentData, GlitchType, Difficulty, Language, ControlSettings } from './types';
 import { LEVELS, UPGRADE_CONFIG, INFINITE_SCALING, CHARACTERS, MUSIC_TRACKS } from './config';
 import { audioManager } from './lib/audioManager';
+import { loadPersistentData, savePersistentData } from './lib/storage';
 
 const App: React.FC = () => {
   const gameRef = useRef<GameCanvasHandle>(null);
-  
-  // Persistent State with Lazy Initialization for 1000 Coins start
-  const [persistentData, setPersistentData] = useState<PersistentData>(() => {
-    const saved = localStorage.getItem('neonRunnerSave');
-    const defaultData: PersistentData = {
-      totalCoins: 1000, // Start with 1000 coins
-      highScore: 0,
-      maxStageReached: 1,
-      characterStageRecords: { 'DEFAULT': 1 }, // Default char starts at 1
-      upgrades: {
-        [PowerUpType.SHIELD]: 0,
-        [PowerUpType.MULTIPLIER]: 0,
-        [PowerUpType.SPEED]: 0
-      },
-      selectedCharacterId: 'DEFAULT',
-      unlockedCharacters: ['DEFAULT'],
-      isMuted: false,
-      selectedTrackId: 'THE_GRID',
-      unlockedTrackIds: ['THE_GRID'],
-      controlSettings: {
-          enableSwipe: true,
-          showButtons: true,
-          layout: 'STANDARD'
-      }
-    };
 
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        // Merge saved data with default structure to ensure new fields exist
-        return {
-          ...defaultData,
-          ...parsed,
-          unlockedCharacters: parsed.unlockedCharacters || ['DEFAULT'],
-          selectedCharacterId: parsed.selectedCharacterId || 'DEFAULT',
-          totalCoins: parsed.totalCoins !== undefined ? parsed.totalCoins : 1000,
-          maxStageReached: parsed.maxStageReached || 1,
-          characterStageRecords: parsed.characterStageRecords || { 'DEFAULT': parsed.maxStageReached || 1 },
-          // Audio Migration
-          isMuted: parsed.isMuted !== undefined ? parsed.isMuted : false,
-          selectedTrackId: parsed.selectedTrackId || 'THE_GRID',
-          unlockedTrackIds: parsed.unlockedTrackIds || ['THE_GRID'],
-          controlSettings: parsed.controlSettings || defaultData.controlSettings
-        };
-      } catch (e) {
-        console.error("Failed to load save", e);
-        return defaultData;
-      }
-    }
-    return defaultData;
-  });
+  // Persistent State with lazy initialization from localStorage
+  const [persistentData, setPersistentData] = useState<PersistentData>(loadPersistentData);
 
   // Language State
   const [language, setLanguage] = useState<Language>(() => {
@@ -70,7 +23,7 @@ const App: React.FC = () => {
 
   // Auto-save whenever persistentData changes
   useEffect(() => {
-    localStorage.setItem('neonRunnerSave', JSON.stringify(persistentData));
+    savePersistentData(persistentData);
   }, [persistentData]);
 
   // SYNC AUDIO MANAGER
