@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables (mai committare chiavi reali)
+.env
+.env.local
+.env.*.local
+!.env.example

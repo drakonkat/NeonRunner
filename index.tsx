@@ -1,3 +1,5 @@
+import './index.css';
+
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
@@ -9,24 +11,29 @@ if (!rootElement) {
 }
 
 // Configurazione PostHog tramite variabili d'ambiente.
-// In un progetto Vite, le variabili devono iniziare con VITE_
-const posthogKey = (import.meta as any).env?.VITE_POSTHOG_KEY;
-const posthogHost = (import.meta as any).env?.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com';
+// In un progetto Vite le variabili esposte al client devono iniziare con VITE_
+const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
+const posthogHost = import.meta.env.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com';
 
 const options = {
   api_host: posthogHost,
-  // Manteniamo le impostazioni esistenti se necessarie
-  defaults: '2025-05-24',
+  defaults: '2025-05-24' as const,
 };
 
 const root = ReactDOM.createRoot(rootElement);
+
+// PostHog viene inizializzato solo se la chiave e' configurata,
+// cosi' il gioco funziona senza analytics in locale.
+const app = <App />;
+
 root.render(
   <React.StrictMode>
-    <PostHogProvider 
-      apiKey={posthogKey} 
-      options={options}
-    >
-      <App />
-    </PostHogProvider>
+    {posthogKey ? (
+      <PostHogProvider apiKey={posthogKey} options={options}>
+        {app}
+      </PostHogProvider>
+    ) : (
+      app
+    )}
   </React.StrictMode>
 );
