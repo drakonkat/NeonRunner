@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 import { GameStatus, Lane, GameAction, PowerUpType, UpgradeLevels, GlitchType, Difficulty, SkillType } from '../types';
-import { LANE_WIDTH, GRAVITY, JUMP_FORCE, LEVELS, COLORS, POWERUP_CONFIG, COIN_CONFIG, INFINITE_SCALING, ENEMY_CONFIG, DIFFICULTY_MODS, CHARACTERS } from '../config/constants';
+import { LANE_WIDTH, GRAVITY, JUMP_FORCE, LEVELS, COLORS, POWERUP_CONFIG, COIN_CONFIG, INFINITE_SCALING, ENEMY_CONFIG, DIFFICULTY_MODS, CHARACTERS } from '../config';
 
 interface GameCanvasProps {
   status: GameStatus;

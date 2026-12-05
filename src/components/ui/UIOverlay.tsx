@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { GameStatus, GameState, PowerUpType, PersistentData, NarrativeScenario, Difficulty, Language, LocalizedText, ControlSettings } from '../../types';
-import { LEVELS, COLORS, UPGRADE_CONFIG, LORE_TEXT, INFINITE_SCALING, NARRATIVE_SCENARIOS, GLITCH_MODS, LEVEL_END_LORE, DIFFICULTY_MODS, CHARACTERS, UI_TEXT, CHARACTER_STORIES, MUSIC_TRACKS } from '../../config/constants';
+import { LEVELS, COLORS, UPGRADE_CONFIG, LORE_TEXT, INFINITE_SCALING, NARRATIVE_SCENARIOS, GLITCH_MODS, LEVEL_END_LORE, DIFFICULTY_MODS, CHARACTERS, UI_TEXT, CHARACTER_STORIES, MUSIC_TRACKS } from '../../config';
 
 interface UIOverlayProps {
   gameState: GameState;
