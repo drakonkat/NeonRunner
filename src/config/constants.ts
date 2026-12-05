@@ -1,6 +1,6 @@
 
 
-import { LevelConfig, PowerUpType, GlitchMod, NarrativeScenario, Difficulty, Character, LocalizedText, AudioTrack } from './types';
+import { LevelConfig, PowerUpType, GlitchMod, NarrativeScenario, Difficulty, Character, LocalizedText, AudioTrack } from '../types';
 
 export const LANE_WIDTH = 2.5;
 export const JUMP_FORCE = 0.25;

@@ -1,11 +1,11 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import GameCanvas, { GameCanvasHandle } from './components/GameCanvas';
-import UIOverlay from './components/UIOverlay';
+import GameCanvas, { GameCanvasHandle } from './game/GameCanvas';
+import UIOverlay from './components/ui/UIOverlay';
 import Controls from './components/Controls';
 import { GameStatus, GameState, GameAction, PowerUpType, PersistentData, GlitchType, Difficulty, Language, ControlSettings } from './types';
-import { LEVELS, UPGRADE_CONFIG, INFINITE_SCALING, CHARACTERS, MUSIC_TRACKS } from './constants';
-import { audioManager } from './audioManager';
+import { LEVELS, UPGRADE_CONFIG, INFINITE_SCALING, CHARACTERS, MUSIC_TRACKS } from './config/constants';
+import { audioManager } from './lib/audioManager';
 
 const App: React.FC = () => {
   const gameRef = useRef<GameCanvasHandle>(null);
