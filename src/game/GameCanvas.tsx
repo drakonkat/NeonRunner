@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef, forwardRef, useImperativeHandle, useMemo } from 'react';
+import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle, useMemo } from 'react';
 import * as THREE from 'three';
 import { GameStatus, Lane, GameAction, PowerUpType, UpgradeLevels, GlitchType, Difficulty, SkillType } from '../types';
 import { LANE_WIDTH, GRAVITY, JUMP_FORCE, LEVELS, COLORS, POWERUP_CONFIG, COIN_CONFIG, INFINITE_SCALING, ENEMY_CONFIG, DIFFICULTY_MODS, CHARACTERS } from '../config';
@@ -41,6 +41,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   onSkillUpdate
 }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [webglError, setWebglError] = useState(false);
   
   // Refs for Props
   const statusRef = useRef(status);
@@ -232,7 +233,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const world = createWorld(containerRef.current);
+    let world: ReturnType<typeof createWorld>;
+    try {
+      world = createWorld(containerRef.current);
+    } catch (e) {
+      // WebGL non disponibile (GPU disabilitata / driver mancante): niente canvas nero
+      console.error('WebGL init failed:', e);
+      setWebglError(true);
+      return;
+    }
     sceneRef.current = world.scene;
     cameraRef.current = world.camera;
     rendererRef.current = world.renderer;
@@ -798,6 +807,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
       }
     };
   }, []);
+
+  if (webglError) {
+    return (
+      <div className="absolute inset-0 z-50 flex items-center justify-center bg-black text-center p-6">
+        <p className="text-red-400 font-mono text-lg">
+          ⚠ WebGL non disponibile: il canvas 3D non può essere inizializzato.
+          <br />
+          <span className="text-gray-400 text-sm">Abilita l'accelerazione hardware del browser o prova con un altro browser.</span>
+        </p>
+      </div>
+    );
+  }
 
   return <div ref={containerRef} className="absolute inset-0" />;
 });
