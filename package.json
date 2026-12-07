@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "dev:clean": "rm -rf node_modules/.vite && vite"
+    "clean": "node scripts/clean.mjs",
+    "dev:clean": "node scripts/clean.mjs && vite",
+    "reinstall": "node scripts/clean.mjs --all && npm install"
   },
   "dependencies": {
     "react": "^19.3.1",
