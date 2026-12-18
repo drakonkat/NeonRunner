@@ -8,15 +8,16 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "clean": "node scripts/clean.mjs",
     "dev:clean": "node scripts/clean.mjs && vite",
     "reinstall": "node scripts/clean.mjs --all && npm install"
   },
   "dependencies": {
+    "posthog-js": "^1.457.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0",
-    "posthog-js": "^1.457.11"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -25,6 +26,7 @@
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.4.0",
     "typescript": "~5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }
