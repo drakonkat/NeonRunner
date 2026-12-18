@@ -81,7 +81,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   const platformsRef = useRef<THREE.Mesh[]>([]);
   const gapsRef = useRef<{zStart: number, zEnd: number, mesh: THREE.Mesh}[]>([]);
 
-  const frameIdRef = useRef<number>(0);
   const scoreRef = useRef<number>(0);
   const coinsCollectedRef = useRef<number>(0);
   const speedRef = useRef<number>(0);
@@ -253,6 +252,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
     spawnCoinRef.current = spawners.spawnCoin;
     createExplosionRef.current = fx.createExplosion;
     let lastTime = performance.now();
+    let frameId = 0;
     let spawnTimer = 0;
     let fogColorTimer = 0;
     let shakeTimer = 0;
@@ -794,17 +794,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
       if (rendererRef.current && sceneRef.current && cameraRef.current) {
           rendererRef.current.render(sceneRef.current, cameraRef.current);
       }
-      frameIdRef.current = requestAnimationFrame(loop);
+      frameId = requestAnimationFrame(loop);
     };
 
-    frameIdRef.current = requestAnimationFrame(loop);
+    frameId = requestAnimationFrame(loop);
 
     return () => {
       window.removeEventListener('resize', world.handleResize);
-      cancelAnimationFrame(frameIdRef.current);
-      if (containerRef.current && rendererRef.current.domElement) {
-        containerRef.current.removeChild(rendererRef.current.domElement);
+      cancelAnimationFrame(frameId);
+      const canvas = world.renderer.domElement;
+      if (canvas.parentNode) {
+        canvas.parentNode.removeChild(canvas);
       }
+      world.renderer.dispose();
     };
   }, []);
 

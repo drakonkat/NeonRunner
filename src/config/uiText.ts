@@ -1,4 +1,3 @@
-import { LocalizedText } from '../types';
 export const UI_TEXT = {
   START_RUN: { en: "START RUN", it: "INIZIA CORSA" },
   CHARACTERS: { en: "CHARACTERS", it: "PERSONAGGI" },

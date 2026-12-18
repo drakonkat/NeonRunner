@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Lane, PowerUpType } from '../types';
-import { LANE_WIDTH, COLORS, ENEMY_CONFIG } from '../config';
+import { LANE_WIDTH, COLORS } from '../config';
 import { GameContext } from './context';
 
 export interface Spawners {

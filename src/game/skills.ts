@@ -16,8 +16,6 @@ export function activateSkill(ctx: GameContext): void {
   // Immediate Effects
   if (skill === 'BLAST') {
     // Destroy obstacles in front (Beam blast)
-    const playerZ = 0;
-
     // Create visual beam
     const beamGeo = new THREE.CylinderGeometry(0.5, 2, 40, 8, 1, true);
     const beamMat = new THREE.MeshBasicMaterial({ color: charConfig.emissive, transparent: true, opacity: 0.8 });
