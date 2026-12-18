@@ -227,7 +227,7 @@ export const NARRATIVE_SCENARIOS: NarrativeScenario[] = [
     },
     options: [
       { 
-        text: { en: "F**k the poor, I want pixels", it: "Fanculo i poveri, voglio i pixel" }, 
+        text: { en: "Pixels over everything", it: "I pixel vengono prima di tutto" },
         glitchId: 'WIDE_LENS', 
         flavorResult: { en: "You see in 8K, but your soul is corrupted.", it: "Vedi tutto in 8K, ma la tua anima è corrotta." } 
       },
@@ -318,8 +318,8 @@ export const NARRATIVE_SCENARIOS: NarrativeScenario[] = [
   {
     id: 'S7',
     question: { 
-      en: "A time traveler wants to kill baby you.", 
-      it: "Un viaggiatore del tempo vuole uccidere il te stesso bambino." 
+      en: "A time traveler wants to erase your childhood.",
+      it: "Un viaggiatore del tempo vuole cancellare la tua infanzia."
     },
     options: [
       { 
@@ -360,6 +360,54 @@ export const NARRATIVE_SCENARIOS: NarrativeScenario[] = [
         text: { en: "Format C:", it: "Formatta C:" }, 
         glitchId: 'DISCO', 
         flavorResult: { en: "Everything deleted. Only the party remains.", it: "Tutto è cancellato. Rimane solo il party." } 
+      }
+    ]
+  },
+  {
+    id: 'S9',
+    question: {
+      en: "Your smart fridge demands a mandatory software update.",
+      it: "Il tuo frigorifero intelligente exige un aggiornamento software obbligatorio."
+    },
+    options: [
+      {
+        text: { en: "Install the update", it: "Installa l’aggiornamento" },
+        glitchId: 'WIRE_FRAME',
+        flavorResult: { en: "Textures missing. Ice cubes are now polygons.", it: "Texture mancanti. I cubetti di ghiaccio sono ora poligoni." }
+      },
+      {
+        text: { en: "Unplug it", it: "Scollegalo" },
+        glitchId: 'DISCO',
+        flavorResult: { en: "The fridge becomes a dance floor.", it: "Il frigorifero diventa una pista da ballo." }
+      },
+      {
+        text: { en: "Ask for a human", it: "Chiedi un essere umano" },
+        glitchId: 'MOON_GRAVITY',
+        flavorResult: { en: "Gravity files a complaint.", it: "La gravità presenta un reclamo." }
+      }
+    ]
+  },
+  {
+    id: 'S10',
+    question: {
+      en: "A raccoon is chewing your router cable.",
+      it: "Una procione sta mordicchiando il cavo del router."
+    },
+    options: [
+      {
+        text: { en: "Chase it", it: "Inseguirla" },
+        glitchId: 'SPEED_DEMON',
+        flavorResult: { en: "You run. The raccoon streams.", it: "Corre. La procione fa streaming." }
+      },
+      {
+        text: { en: "Offer a snack", it: "Offri uno snack" },
+        glitchId: 'TINY',
+        flavorResult: { en: "You shrink to share the snacks.", it: "Ti rimpicciolisci per condividere gli snack." }
+      },
+      {
+        text: { en: "Reboot reality", it: "Riavvia la realtà" },
+        glitchId: 'AUSTRALIA_MODE',
+        flavorResult: { en: "Everything is upside down, including the router.", it: "Tutto è capovolto, router compreso." }
       }
     ]
   }
