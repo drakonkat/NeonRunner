@@ -40,5 +40,10 @@ export const UI_TEXT = {
   LAYOUT_REV: { en: "LEFT HANDED", it: "MANCINO" },
   ON: { en: "ON", it: "ON" },
   OFF: { en: "OFF", it: "OFF" },
-  LANGUAGE: { en: "LANGUAGE", it: "LINGUA" }
+  LANGUAGE: { en: "LANGUAGE", it: "LINGUA" },
+  CONTROLS_TITLE: { en: "QUICK CONTROLS", it: "COMANDI RAPIDI" },
+  CONTROLS_MOVE: { en: "A/D or arrows · swipe", it: "A/D o frecce · swipe" },
+  CONTROLS_JUMP: { en: "W/Space/↑ · swipe up", it: "W/Spazio/↑ · swipe su" },
+  CONTROLS_SLIDE: { en: "S/↓ · swipe down", it: "S/↓ · swipe giù" },
+  CONTROLS_SKILL: { en: "E/Shift · ultimate", it: "E/Maiusc · ultimate" }
 };

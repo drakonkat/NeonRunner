@@ -100,6 +100,11 @@ const Menu: React.FC<MenuProps> = ({
           {txt('UPGRADES')} <span className="text-xs">({persistentData.totalCoins}●)</span>
         </button>
       </div>
+      <div className="mt-4 max-w-sm text-xs text-gray-400 landscape:mt-2 landscape:text-[10px]">
+        <div className="mb-1 font-mono tracking-widest">{txt('CONTROLS_TITLE')}</div>
+        <div>{txt('CONTROLS_MOVE')} · {txt('CONTROLS_JUMP')}</div>
+        <div>{txt('CONTROLS_SLIDE')} · {txt('CONTROLS_SKILL')}</div>
+      </div>
     </div>
   );
 };

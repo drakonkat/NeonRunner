@@ -253,7 +253,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
     createExplosionRef.current = fx.createExplosion;
     let lastTime = performance.now();
     let frameId = 0;
-    let spawnTimer = 0;
+    let spawnTimer = -18;
     let fogColorTimer = 0;
     let shakeTimer = 0;
     let lastTrailTime = 0;
@@ -675,7 +675,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
             spawnTimer += currentSpeed * dtFactor; // Norm
             if (spawnTimer > 11) {
             spawnTimer = 0;
-            const spawnZ = -50;
+            const spawnZ = timeRef.current < 1 ? -65 : -55;
             if (Math.random() < currentDensity) {
                 if (Math.random() < ENEMY_CONFIG.SPAWN_RATIO) spawners.spawnEnemy(spawnZ);
                 else spawners.spawnObstacle(spawnZ);
