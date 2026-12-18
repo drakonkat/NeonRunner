@@ -6,6 +6,7 @@ export * from './characters';
 export * from './levels';
 export * from './narrative';
 export * from './glitch';
+export * from './wiki';
 export * from './lore';
 export * from './colors';
 export * from './entities';

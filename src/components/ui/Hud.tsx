@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { GameStatus, GameState, PowerUpType, PersistentData, Language } from '../../types';
+import { GameStatus, GameState, PowerUpType, PersistentData, Language, GlitchType } from '../../types';
 import { LEVELS, COLORS, LORE_TEXT, INFINITE_SCALING, DIFFICULTY_MODS, MUSIC_TRACKS } from '../../config';
 import { useTranslator } from '../../lib/i18n';
 
@@ -8,9 +8,10 @@ interface HudProps {
   gameState: GameState;
   persistentData: PersistentData;
   onPause: () => void;
+  onOpenWiki: (glitchId: GlitchType) => void;
 }
 
-const Hud: React.FC<HudProps> = ({ language, gameState, persistentData, onPause }) => {
+const Hud: React.FC<HudProps> = ({ language, gameState, persistentData, onPause, onOpenWiki }) => {
   const { t, txt } = useTranslator(language);
 
   // Calculate dynamic threshold for HUD
@@ -79,9 +80,14 @@ const Hud: React.FC<HudProps> = ({ language, gameState, persistentData, onPause 
                  </div>
                 <div className="flex flex-wrap gap-1">
                     {gameState.activeGlitches.map((g, i) => (
-                        <span key={i} className="text-[10px] font-bold text-red-400 bg-black/50 px-2 rounded self-start border-l-2 border-red-500">
+                        <button
+                            type="button"
+                            key={i}
+                            onClick={() => onOpenWiki(g)}
+                            className="pointer-events-auto text-[10px] font-bold text-red-400 bg-black/50 px-2 rounded self-start border-l-2 border-red-500 hover:text-red-200"
+                        >
                             {g}
-                        </span>
+                        </button>
                     ))}
                 </div>
             </div>

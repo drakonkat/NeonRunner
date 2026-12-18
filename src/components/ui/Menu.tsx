@@ -12,10 +12,11 @@ interface MenuProps {
   onOpenStore: () => void;
   onSelectDifficulty: (diff: Difficulty) => void;
   onOpenSettings: () => void;
+  onOpenWiki: () => void;
 }
 
 const Menu: React.FC<MenuProps> = ({
-  language, gameState, persistentData, onStart, onOpenCharacterSelect, onOpenStore, onSelectDifficulty, onOpenSettings
+  language, gameState, persistentData, onStart, onOpenCharacterSelect, onOpenStore, onSelectDifficulty, onOpenSettings, onOpenWiki
 }) => {
   const { t, txt } = useTranslator(language);
 
@@ -30,6 +31,13 @@ const Menu: React.FC<MenuProps> = ({
 
       {/* SETTINGS BUTTON */}
       <div className="absolute top-6 right-6 landscape:top-2 landscape:right-2 flex gap-2">
+           <button
+              onClick={onOpenWiki}
+              className="rounded-full bg-slate-800 px-3 py-2 text-xs font-bold text-white hover:bg-cyan-500 hover:text-black border border-white/20"
+              title="Wiki"
+            >
+              {txt('WIKI')}
+            </button>
            <button
               onClick={onOpenSettings}
               className="w-10 h-10 landscape:w-8 landscape:h-8 flex items-center justify-center rounded-full bg-slate-800 hover:bg-cyan-500 hover:text-black border border-white/20 transition-all"

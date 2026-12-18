@@ -45,5 +45,13 @@ export const UI_TEXT = {
   CONTROLS_MOVE: { en: "A/D or arrows · swipe", it: "A/D o frecce · swipe" },
   CONTROLS_JUMP: { en: "W/Space/↑ · swipe up", it: "W/Spazio/↑ · swipe su" },
   CONTROLS_SLIDE: { en: "S/↓ · swipe down", it: "S/↓ · swipe giù" },
-  CONTROLS_SKILL: { en: "E/Shift · ultimate", it: "E/Maiusc · ultimate" }
+  CONTROLS_SKILL: { en: "E/Shift · ultimate", it: "E/Maiusc · ultimate" },
+  WIKI: { en: "WIKI", it: "WIKI" },
+  WIKI_TITLE: { en: "EFFECT WIKI", it: "WIKI EFFETTI" },
+  WIKI_SEARCH: { en: "Search effects...", it: "Cerca effetti..." },
+  WIKI_NO_RESULTS: { en: "No effects found", it: "Nessun effetto trovato" },
+  WIKI_TECHNICAL: { en: "Technical", it: "Tecnico" },
+  WIKI_GAMEPLAY: { en: "Gameplay", it: "Gameplay" },
+  WIKI_COUNTER: { en: "Counterplay", it: "Controgioco" },
+  WIKI_ACCESSIBILITY: { en: "Accessibility", it: "Accessibilità" }
 };

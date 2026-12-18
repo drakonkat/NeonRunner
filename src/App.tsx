@@ -63,6 +63,8 @@ const App: React.FC = () => {
     difficulty: 'CYBER_PUNK' // Default Normal
   });
 
+  const [wikiReturnStatus, setWikiReturnStatus] = useState<GameStatus>(GameStatus.IDLE);
+  const [wikiInitialId, setWikiInitialId] = useState<GlitchType | null>(null);
   const [skillState, setSkillState] = useState<{ current: number, max: number }>({ current: 0, max: 1 });
 
   const handlePause = useCallback(() => {
@@ -118,9 +120,26 @@ const App: React.FC = () => {
       }));
   }, []);
 
+  const openWiki = useCallback((glitchId?: GlitchType) => {
+    setWikiInitialId(glitchId ?? null);
+    setWikiReturnStatus(gameState.status === GameStatus.PLAYING ? GameStatus.PAUSED : gameState.status);
+    setGameState(prev => ({ ...prev, status: GameStatus.WIKI }));
+    audioManager.stop();
+  }, [gameState.status]);
+
+  const closeWiki = useCallback(() => {
+    setGameState(prev => ({ ...prev, status: wikiReturnStatus }));
+    setWikiInitialId(null);
+  }, [wikiReturnStatus]);
+
   // Keyboard Controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (gameState.status === GameStatus.WIKI) {
+        if (e.key === 'Escape') closeWiki();
+        return;
+      }
+
       // GLOBAL MENU SHORTCUTS
       if (e.key === 'Enter') {
           if (gameState.status === GameStatus.GAME_OVER) {
@@ -175,7 +194,7 @@ const App: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameState.status, handlePause, handleResume, startGame, handleNextLevelAck]);
+  }, [gameState.status, handlePause, handleResume, startGame, handleNextLevelAck, closeWiki]);
 
   const openStore = () => {
     setGameState(prev => ({ ...prev, status: GameStatus.STORE }));
@@ -402,6 +421,9 @@ const App: React.FC = () => {
         onBackToMenu={handleBackToMenu}
         onToggleMute={handleToggleMute}
         onSelectAudioTrack={handleSelectAudioTrack}
+        onOpenWiki={openWiki}
+        onCloseWiki={closeWiki}
+        wikiInitialId={wikiInitialId}
         onUpdateSettings={handleUpdateSettings}
       />
 

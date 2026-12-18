@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GameStatus, GameState, PowerUpType, PersistentData, Difficulty, Language, ControlSettings } from '../../types';
+import { GameStatus, GameState, PowerUpType, PersistentData, Difficulty, Language, ControlSettings, GlitchType } from '../../types';
 import SettingsModal from './SettingsModal';
 import PauseMenu from './PauseMenu';
 import LevelComplete from './LevelComplete';
@@ -9,6 +9,7 @@ import CharacterSelect from './CharacterSelect';
 import Menu from './Menu';
 import GameOver from './GameOver';
 import Hud from './Hud';
+import WikiMenu from './WikiMenu';
 
 interface UIOverlayProps {
   gameState: GameState;
@@ -29,6 +30,9 @@ interface UIOverlayProps {
   onResume: () => void;
   onToggleMute: () => void;
   onSelectAudioTrack: (id: string) => void;
+  onOpenWiki: (glitchId?: GlitchType) => void;
+  onCloseWiki: () => void;
+  wikiInitialId: GlitchType | null;
   onUpdateSettings?: (settings: ControlSettings) => void;
 }
 
@@ -56,6 +60,9 @@ const UIOverlay: React.FC<UIOverlayProps> = (props) => {
     onResume,
     onToggleMute,
     onSelectAudioTrack,
+    onOpenWiki,
+    onCloseWiki,
+    wikiInitialId,
     onUpdateSettings
   } = props;
 
@@ -107,6 +114,8 @@ const UIOverlay: React.FC<UIOverlayProps> = (props) => {
           onBackToMenu={onBackToMenu}
         />
       );
+    case GameStatus.WIKI:
+      return <WikiMenu language={language} initialId={wikiInitialId} onClose={onCloseWiki} />;
     case GameStatus.IDLE:
       return (
         <Menu
@@ -118,6 +127,7 @@ const UIOverlay: React.FC<UIOverlayProps> = (props) => {
           onOpenStore={onOpenStore}
           onSelectDifficulty={onSelectDifficulty}
           onOpenSettings={() => setShowSettings(true)}
+          onOpenWiki={() => onOpenWiki()}
         />
       );
     case GameStatus.GAME_OVER:
@@ -132,7 +142,7 @@ const UIOverlay: React.FC<UIOverlayProps> = (props) => {
         />
       );
     default:
-      return <Hud language={language} gameState={gameState} persistentData={persistentData} onPause={onPause} />;
+      return <Hud language={language} gameState={gameState} persistentData={persistentData} onPause={onPause} onOpenWiki={onOpenWiki} />;
   }
 };
 
