@@ -134,6 +134,28 @@ class AudioSynth {
     sub.start(t);
     sub.stop(t + 0.3);
   }
+
+  public playSfx(kind: 'jump' | 'coin' | 'hit') {
+    if (!this.ctx || this.isMuted) return;
+
+    const frequency = kind === 'jump' ? 440 : kind === 'coin' ? 880 : 110;
+    const duration = kind === 'hit' ? 0.25 : 0.12;
+    const type: OscillatorType = kind === 'hit' ? 'sawtooth' : kind === 'coin' ? 'sine' : 'square';
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, t);
+    if (kind === 'coin') osc.frequency.exponentialRampToValueAtTime(1320, t + duration);
+    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
 }
 
 export const audioManager = new AudioSynth();

@@ -102,6 +102,26 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           </button>
                       </div>
                   </div>
+
+                  <div className="flex justify-between items-center gap-4">
+                      <span className="font-bold text-gray-300">{txt('REDUCED_MOTION')}</span>
+                      <button
+                          onClick={() => handleSettingToggle('reducedMotion', !cSettings.reducedMotion)}
+                          className={`w-16 py-1 rounded-full font-bold text-sm transition-all ${cSettings.reducedMotion ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}
+                      >
+                          {cSettings.reducedMotion ? txt('ON') : txt('OFF')}
+                      </button>
+                  </div>
+
+                  <div className="flex justify-between items-center gap-4">
+                      <span className="font-bold text-gray-300">{txt('DISABLE_STROBE')}</span>
+                      <button
+                          onClick={() => handleSettingToggle('disableStrobe', !cSettings.disableStrobe)}
+                          className={`w-16 py-1 rounded-full font-bold text-sm transition-all ${cSettings.disableStrobe ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}`}
+                      >
+                          {cSettings.disableStrobe ? txt('ON') : txt('OFF')}
+                      </button>
+                  </div>
               </div>
 
               <button

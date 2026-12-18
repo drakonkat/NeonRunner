@@ -21,7 +21,9 @@ export function defaultPersistentData(): PersistentData {
     controlSettings: {
       enableSwipe: true,
       showButtons: true,
-      layout: 'STANDARD'
+      layout: 'STANDARD',
+      reducedMotion: false,
+      disableStrobe: false
     }
   };
 }
@@ -46,7 +48,10 @@ export function loadPersistentData(): PersistentData {
       isMuted: parsed.isMuted !== undefined ? parsed.isMuted : false,
       selectedTrackId: parsed.selectedTrackId || 'THE_GRID',
       unlockedTrackIds: parsed.unlockedTrackIds || ['THE_GRID'],
-      controlSettings: parsed.controlSettings || defaultData.controlSettings
+      controlSettings: {
+        ...defaultData.controlSettings,
+        ...parsed.controlSettings
+      }
     };
   } catch (e) {
     console.error("Failed to load save", e);

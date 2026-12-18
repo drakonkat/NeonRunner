@@ -1,7 +1,7 @@
 
 import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle, useMemo } from 'react';
 import * as THREE from 'three';
-import { GameStatus, Lane, GameAction, PowerUpType, UpgradeLevels, GlitchType, Difficulty, SkillType } from '../types';
+import { GameStatus, Lane, GameAction, PowerUpType, UpgradeLevels, GlitchType, Difficulty, SkillType, ControlSettings } from '../types';
 import { LANE_WIDTH, GRAVITY, JUMP_FORCE, LEVELS, COLORS, POWERUP_CONFIG, COIN_CONFIG, INFINITE_SCALING, ENEMY_CONFIG, DIFFICULTY_MODS, CHARACTERS } from '../config';
 import { GameContext } from './context';
 import { createWorld } from './world';
@@ -9,6 +9,7 @@ import { syncPlayerMesh } from './player';
 import { activateSkill as runSkill } from './skills';
 import { createSpawners } from './spawner';
 import { createParticleFx } from './particles';
+import { audioManager } from '../lib/audioManager';
 
 interface GameCanvasProps {
   status: GameStatus;
@@ -17,6 +18,7 @@ interface GameCanvasProps {
   activeGlitches: GlitchType[];
   difficulty: Difficulty;
   selectedCharacterId: string;
+  controlSettings: ControlSettings;
   onScoreUpdate: (score: number, coins: number) => void;
   onCollision: () => void;
   onPowerUpChange: (type: PowerUpType, progress: number) => void;
@@ -35,6 +37,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   activeGlitches,
   difficulty,
   selectedCharacterId,
+  controlSettings,
   onScoreUpdate, 
   onCollision,
   onPowerUpChange,
@@ -50,6 +53,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   const activeGlitchesRef = useRef(activeGlitches);
   const difficultyRef = useRef(difficulty);
   const selectedCharacterIdRef = useRef(selectedCharacterId);
+  const controlSettingsRef = useRef(controlSettings);
 
   useEffect(() => { statusRef.current = status; }, [status]);
   useEffect(() => { levelIndexRef.current = levelIndex; }, [levelIndex]);
@@ -57,6 +61,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   useEffect(() => { activeGlitchesRef.current = activeGlitches; }, [activeGlitches]);
   useEffect(() => { difficultyRef.current = difficulty; }, [difficulty]);
   useEffect(() => { selectedCharacterIdRef.current = selectedCharacterId; }, [selectedCharacterId]);
+  useEffect(() => { controlSettingsRef.current = controlSettings; }, [controlSettings]);
 
   // Game State Refs
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -155,6 +160,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
         if (!isJumpingRef.current && !isSlidingRef.current) {
           velocityYRef.current = JUMP_FORCE * jumpMod;
           isJumpingRef.current = true;
+          audioManager.playSfx('jump');
         }
       } else if (action === 'SLIDE') {
         if (!isSlidingRef.current && !isJumpingRef.current) {
@@ -277,6 +283,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
       const isPlaying = statusRef.current === GameStatus.PLAYING;
       const isLevelComplete = statusRef.current === GameStatus.LEVEL_COMPLETE;
       const glitches = activeGlitchesRef.current;
+      const reducedMotion = controlSettingsRef.current.reducedMotion;
+      const disableStrobe = controlSettingsRef.current.disableStrobe;
       const difficultyConfig = DIFFICULTY_MODS[difficultyRef.current];
 
       // Update Skill Timers
@@ -341,13 +349,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
           let offsetY = 3; 
           let offsetZ = baseRotZ;
 
-          if (glitches.includes('EARTHQUAKE') && isPlaying) {
+          if (glitches.includes('EARTHQUAKE') && isPlaying && !reducedMotion) {
               shakeTimer += effectiveDelta;
               offsetX += (Math.random() - 0.5) * 1.5;
               offsetZ += (Math.random() - 0.5) * 0.2;
           }
 
-          if (impactShakeRef.current > 0.01) {
+          if (impactShakeRef.current > 0.01 && !reducedMotion) {
             const shake = impactShakeRef.current;
             offsetX += (Math.random() - 0.5) * shake;
             offsetY += (Math.random() - 0.5) * shake * 0.5;
@@ -357,7 +365,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
             impactShakeRef.current = 0;
           }
 
-          if (glitches.includes('DRUNK_CAM') && isPlaying) {
+          if (glitches.includes('DRUNK_CAM') && isPlaying && !reducedMotion) {
              offsetZ += Math.sin(time * 0.002) * 0.2;
              offsetX += Math.sin(time * 0.001) * 2;
           }
@@ -370,7 +378,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
           cameraRef.current.fov += (targetFov - cameraRef.current.fov) * 0.05 * dtFactor;
           cameraRef.current.updateProjectionMatrix();
 
-          if (glitches.includes('DISCO')) {
+          if (glitches.includes('DISCO') && !disableStrobe) {
             fogColorTimer += deltaTimeRaw * 0.005;
             const r = Math.sin(fogColorTimer) * 0.5 + 0.5;
             const g = Math.sin(fogColorTimer + 2) * 0.5 + 0.5;
@@ -532,6 +540,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
           }
           return true; 
         } else {
+          audioManager.playSfx('hit');
           fx.createExplosion(playerRef.current.position.clone());
           playerRef.current.visible = false;
           onCollision();
@@ -555,6 +564,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
         player.scale.x += (targetScale - player.scale.x) * 0.1 * dtFactor;
         player.scale.z += (targetScale - player.scale.z) * 0.1 * dtFactor;
         player.scale.y += ((targetScale * currentScaleBase) - player.scale.y) * 0.1 * dtFactor;
+        player.rotation.y += 0.02 * dtFactor;
 
         // Update Grid/Particles
         if (gridRef.current) {
@@ -754,6 +764,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
                          if (dx < collectionRadius && dz < collectionRadius && Math.abs(pCenter.y - 0.5) < 2.0) {
                             const diffConfig = DIFFICULTY_MODS[difficultyRef.current];
                             coinsCollectedRef.current += Math.floor(10 * diffConfig.coinMultiplier);
+                            audioManager.playSfx('coin');
                             scoreRef.current += COIN_CONFIG.POINTS;
                             fx.createCoinSparkle(obj.position.clone());
                             sceneRef.current?.remove(obj);

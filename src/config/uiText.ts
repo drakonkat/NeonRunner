@@ -53,5 +53,7 @@ export const UI_TEXT = {
   WIKI_TECHNICAL: { en: "Technical", it: "Tecnico" },
   WIKI_GAMEPLAY: { en: "Gameplay", it: "Gameplay" },
   WIKI_COUNTER: { en: "Counterplay", it: "Controgioco" },
-  WIKI_ACCESSIBILITY: { en: "Accessibility", it: "Accessibilità" }
+  WIKI_ACCESSIBILITY: { en: "Accessibility", it: "Accessibilità" },
+  REDUCED_MOTION: { en: "REDUCE MOTION", it: "RIDUCI MOVIMENTO" },
+  DISABLE_STROBE: { en: "DISABLE STROBE EFFECTS", it: "DISATTIVA EFFETTI STROBOSCOPICI" }
 };

@@ -33,6 +33,10 @@ export function createWorld(container: HTMLDivElement): World {
   dirLight.castShadow = true;
   scene.add(dirLight);
 
+  const rimLight = new THREE.PointLight(0xff00ff, 0.5, 30);
+  rimLight.position.set(-4, 2, 4);
+  scene.add(rimLight);
+
   const grid = new THREE.GridHelper(200, 80, 0xffffff, 0x444444);
   grid.position.y = -0.5;
   grid.position.z = -50;

@@ -103,6 +103,8 @@ export interface ControlSettings {
   enableSwipe: boolean;
   showButtons: boolean;
   layout: 'STANDARD' | 'MIRRORED'; // STANDARD: Move Left, Action Right. MIRRORED: Swapped.
+  reducedMotion: boolean;
+  disableStrobe: boolean;
 }
 
 export interface PersistentData {

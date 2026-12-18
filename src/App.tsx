@@ -387,7 +387,7 @@ const App: React.FC = () => {
   const skillProgressUI = skillState.max > 0 ? 1 - (skillState.current / skillState.max) : 1;
 
   return (
-    <div className="w-full h-[100dvh] overflow-hidden bg-black relative">
+    <div className={`w-full h-[100dvh] overflow-hidden bg-black relative ${persistentData.controlSettings.reducedMotion ? 'reduce-motion' : ''}`}>
       <GameCanvas
         ref={gameRef}
         status={gameState.status}
@@ -396,6 +396,7 @@ const App: React.FC = () => {
         activeGlitches={gameState.activeGlitches}
         difficulty={gameState.difficulty}
         selectedCharacterId={persistentData.selectedCharacterId}
+        controlSettings={persistentData.controlSettings}
         onScoreUpdate={handleScoreUpdate}
         onCollision={handleCollision}
         onPowerUpChange={handlePowerUpChange}

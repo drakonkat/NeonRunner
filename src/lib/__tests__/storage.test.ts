@@ -39,5 +39,7 @@ describe('persistent storage', () => {
     expect(loaded.highScore).toBe(42);
     expect(loaded.totalCoins).toBe(1000);
     expect(loaded.controlSettings).toEqual(defaultPersistentData().controlSettings);
+    expect(loaded.controlSettings.reducedMotion).toBe(false);
+    expect(loaded.controlSettings.disableStrobe).toBe(false);
   });
 });
