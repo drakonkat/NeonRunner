@@ -127,6 +127,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
   const spawners = useMemo(() => createSpawners(ctx), []);
   const fx = useMemo(() => createParticleFx(ctx), []);
   const activateSkill = () => runSkill(ctx);
+  const disposeObject = (obj: THREE.Object3D) => {
+    sceneRef.current?.remove(obj);
+    obj.traverse(child => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach(material => material.dispose());
+      }
+    });
+  };
   useImperativeHandle(ref, () => ({
     performAction: (action: GameAction) => {
       if (statusRef.current !== GameStatus.PLAYING) return;
@@ -194,17 +204,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
       skillActiveTimeRef.current = 0;
       activeSkillRef.current = null;
 
-      const removeAll = (list: THREE.Object3D[]) => list.forEach(o => sceneRef.current?.remove(o));
+      const removeAll = (list: THREE.Object3D[]) => list.forEach(o => disposeObject(o));
       
       removeAll(obstaclesRef.current); obstaclesRef.current = [];
       removeAll(enemiesRef.current); enemiesRef.current = [];
-      removeAll(coinsRef.current); coinsRef.current = [];
+      coinsRef.current.forEach(coin => spawners.releaseCoin(coin));
+      coinsRef.current = [];
       removeAll(powerUpsRef.current); powerUpsRef.current = [];
       removeAll(activeEffectsRef.current); activeEffectsRef.current = [];
       removeAll(trailRef.current); trailRef.current = [];
       removeAll(platformsRef.current); platformsRef.current = [];
       
-      gapsRef.current.forEach(g => sceneRef.current?.remove(g.mesh));
+      gapsRef.current.forEach(g => disposeObject(g.mesh));
       gapsRef.current = [];
 
       if (playerRef.current) {
@@ -460,7 +471,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
             if (isExplosion && allExplosionParticlesDead) remove = true;
 
             if (remove) {
-                sceneRef.current?.remove(group);
+                disposeObject(group);
                 activeEffectsRef.current.splice(i, 1);
             }
         }
@@ -478,7 +489,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
             t.userData.life -= 0.04 * dtFactor; // Norm
             
             if (t.userData.life <= 0) {
-                sceneRef.current?.remove(t);
+                disposeObject(t);
                 trailRef.current.splice(i, 1);
             } else {
                 const s = t.userData.life;
@@ -501,7 +512,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
             }
 
             if (p.position.z > 10) {
-                sceneRef.current?.remove(p);
+                disposeObject(p);
                 platformsRef.current.splice(i, 1);
             }
         }
@@ -514,7 +525,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
              g.zEnd += currentSpeed * dtFactor;
              
              if (g.zStart > 20) { 
-                 sceneRef.current?.remove(g.mesh);
+                 disposeObject(g.mesh);
                  gapsRef.current.splice(i, 1);
              }
         }
@@ -737,7 +748,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
 
                         if (dx < (0.5 + pWidth/2) && dz < 0.8 && yOverlap) {
                             if (handleHit()) {
-                                sceneRef.current?.remove(obj);
+                                disposeObject(obj);
                                 list.splice(i, 1);
                             }
                         }
@@ -746,7 +757,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
                         const yOverlap = (pCenter.y < 1.0) && (pTop > 0.2);
                         if (dx < (0.5 + pWidth/2) && dz < 0.8 && yOverlap) {
                              if (handleHit()) {
-                                sceneRef.current?.remove(obj);
+                                disposeObject(obj);
                                 list.splice(i, 1);
                             }
                         }
@@ -767,7 +778,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
                             audioManager.playSfx('coin');
                             scoreRef.current += COIN_CONFIG.POINTS;
                             fx.createCoinSparkle(obj.position.clone());
-                            sceneRef.current?.remove(obj);
+                            spawners.releaseCoin(obj as THREE.Group);
                             list.splice(i, 1);
                          }
                     } else if (type === 'POWERUP') {
@@ -783,14 +794,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
                              } else {
                                 if (shieldMeshRef.current) shieldMeshRef.current.visible = false;
                              }
-                             sceneRef.current?.remove(obj);
+                             disposeObject(obj);
                              list.splice(i, 1);
                          }
                     }
                 }
                 
                 if (obj.position.z > 5) {
-                    sceneRef.current?.remove(obj);
+                    if (type === 'COIN') spawners.releaseCoin(obj as THREE.Group);
+                    else disposeObject(obj);
                     list.splice(i, 1);
                 }
              }

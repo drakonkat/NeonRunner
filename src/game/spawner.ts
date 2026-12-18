@@ -9,11 +9,14 @@ export interface Spawners {
   spawnObstacle: (zPos: number) => void;
   spawnEnemy: (zPos: number) => void;
   spawnCoin: (zPos: number) => void;
+  releaseCoin: (group: THREE.Group) => void;
   spawnPowerUp: (zPos: number) => void;
 }
 
 /** Factory for all entity spawning logic (obstacles, enemies, coins, powerups, gaps/platforms). */
 export function createSpawners(ctx: GameContext): Spawners {
+  const coinPool: THREE.Group[] = [];
+
   const isOccupied = (lane: number, zPos: number) => {
     // Check Standard Obstacles
     const stdCheck = ctx.obstaclesRef.current.some(obj =>
@@ -182,20 +185,31 @@ export function createSpawners(ctx: GameContext): Spawners {
     const lane = lanes[Math.floor(Math.random() * lanes.length)];
     if (isOccupied(lane, zPos)) return;
     for (let i = 0; i < 3; i++) {
-      const group = new THREE.Group();
-      const geo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 16);
-      const mat = new THREE.MeshStandardMaterial({
-        color: COLORS.COIN, emissive: COLORS.COIN, emissiveIntensity: 0.6, metalness: 0.8
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.rotation.x = Math.PI / 2;
-      mesh.rotation.z = Math.PI / 2;
-      group.add(mesh);
+      let group = coinPool.pop();
+      if (!group) {
+        group = new THREE.Group();
+        const geo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 16);
+        const mat = new THREE.MeshStandardMaterial({
+          color: COLORS.COIN, emissive: COLORS.COIN, emissiveIntensity: 0.6, metalness: 0.8
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.x = Math.PI / 2;
+        mesh.rotation.z = Math.PI / 2;
+        group.add(mesh);
+      }
+      group.visible = true;
+      group.rotation.set(0, 0, 0);
       group.position.set(lane * LANE_WIDTH, 0.5, zPos - (i * 1.2));
       group.userData = { type: 'COIN' };
       scene.add(group);
       ctx.coinsRef.current.push(group);
     }
+  };
+
+  const releaseCoin = (group: THREE.Group) => {
+    ctx.sceneRef.current?.remove(group);
+    group.visible = false;
+    coinPool.push(group);
   };
 
   const spawnPowerUp = (zPos: number) => {
@@ -239,5 +253,5 @@ export function createSpawners(ctx: GameContext): Spawners {
     ctx.lastPowerUpZRef.current = zPos;
   };
 
-  return { isOccupied, spawnPlatformSequence, spawnObstacle, spawnEnemy, spawnCoin, spawnPowerUp };
+  return { isOccupied, spawnPlatformSequence, spawnObstacle, spawnEnemy, spawnCoin, releaseCoin, spawnPowerUp };
 }
