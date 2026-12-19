@@ -6,7 +6,7 @@ import { GameContext } from './context';
 export interface Spawners {
   isOccupied: (lane: number, zPos: number) => boolean;
   spawnPlatformSequence: (zStart: number) => void;
-  spawnObstacle: (zPos: number) => void;
+  spawnObstacle: (zPos: number, gapChance?: number) => void;
   spawnEnemy: (zPos: number) => void;
   spawnCoin: (zPos: number) => void;
   releaseCoin: (group: THREE.Group) => void;
@@ -84,7 +84,7 @@ export function createSpawners(ctx: GameContext): Spawners {
     }
   };
 
-  const spawnObstacle = (zPos: number) => {
+  const spawnObstacle = (zPos: number, gapChance = 0.10) => {
     const scene = ctx.sceneRef.current;
     if (!scene) return;
     const lanes = [Lane.LEFT, Lane.CENTER, Lane.RIGHT];
@@ -93,8 +93,7 @@ export function createSpawners(ctx: GameContext): Spawners {
     if (isOccupied(lane, zPos)) return;
 
     const rand = Math.random();
-    // 10% chance for Moving Platform Gap (if difficulty is high enough or randomly)
-    if (rand < 0.10) {
+    if (rand < gapChance) {
       spawnPlatformSequence(zPos);
       return;
     }

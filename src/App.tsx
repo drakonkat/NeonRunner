@@ -4,7 +4,7 @@ import GameCanvas, { GameCanvasHandle } from './game/GameCanvas';
 import UIOverlay from './components/ui/UIOverlay';
 import Controls from './components/Controls';
 import { GameStatus, GameState, GameAction, PowerUpType, PersistentData, GlitchType, Difficulty, Language, ControlSettings } from './types';
-import { LEVELS, UPGRADE_CONFIG, INFINITE_SCALING, CHARACTERS, MUSIC_TRACKS } from './config';
+import { LEVELS, UPGRADE_CONFIG, INFINITE_SCALING, CHARACTERS, MUSIC_TRACKS, DEFAULT_DIFFICULTY } from './config';
 import { audioManager } from './lib/audioManager';
 import { loadPersistentData, savePersistentData } from './lib/storage';
 
@@ -60,7 +60,7 @@ const App: React.FC = () => {
     activePowerUp: PowerUpType.NONE,
     powerUpTimeLeft: 0,
     activeGlitches: [],
-    difficulty: 'CYBER_PUNK' // Default Normal
+    difficulty: DEFAULT_DIFFICULTY
   });
 
   const [wikiReturnStatus, setWikiReturnStatus] = useState<GameStatus>(GameStatus.IDLE);

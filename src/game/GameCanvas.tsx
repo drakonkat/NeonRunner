@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle, useMemo } from 'react';
 import * as THREE from 'three';
 import { GameStatus, Lane, GameAction, PowerUpType, UpgradeLevels, GlitchType, Difficulty, SkillType, ControlSettings } from '../types';
-import { LANE_WIDTH, GRAVITY, JUMP_FORCE, LEVELS, COLORS, POWERUP_CONFIG, COIN_CONFIG, INFINITE_SCALING, ENEMY_CONFIG, DIFFICULTY_MODS, CHARACTERS } from '../config';
+import { LANE_WIDTH, GRAVITY, JUMP_FORCE, LEVELS, COLORS, POWERUP_CONFIG, COIN_CONFIG, INFINITE_SCALING, ENEMY_CONFIG, DIFFICULTY_MODS, CHARACTERS, scaleDensity } from '../config';
 import { GameContext } from './context';
 import { createWorld } from './world';
 import { syncPlayerMesh } from './player';
@@ -416,7 +416,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
       const baseConfig = LEVELS[visualIndex];
       
       let currentSpeed = baseConfig.speed * difficultyConfig.speed;
-      let currentDensity = baseConfig.obstacleDensity * difficultyConfig.density;
+      let currentDensity = scaleDensity(baseConfig.obstacleDensity, difficultyRef.current);
 
       if (glitches.includes('SPEED_DEMON')) currentSpeed *= 1.2;
       if (isLevelComplete) currentSpeed *= 3.0;
@@ -428,7 +428,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
       if (currentLvlIndex >= LEVELS.length) {
         const extraLevels = currentLvlIndex - LEVELS.length + 1;
         currentSpeed = (LEVELS[LEVELS.length-1].speed + (extraLevels * INFINITE_SCALING.SPEED_INCREMENT)) * difficultyConfig.speed;
-        currentDensity = Math.min(INFINITE_SCALING.DENSITY_CAP, (LEVELS[LEVELS.length-1].obstacleDensity + (extraLevels * INFINITE_SCALING.DENSITY_INCREMENT)) * difficultyConfig.density);
+        currentDensity = scaleDensity(LEVELS[LEVELS.length-1].obstacleDensity + (extraLevels * INFINITE_SCALING.DENSITY_INCREMENT), difficultyRef.current);
       }
       
       // Note: We do not apply timeScale directly to currentSpeed here because currentSpeed is "Units per frame".
@@ -694,12 +694,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(({
 
         if (isPlaying) {
             spawnTimer += currentSpeed * dtFactor; // Norm
-            if (spawnTimer > 11) {
+            if (spawnTimer > difficultyConfig.spawnDistance) {
             spawnTimer = 0;
             const spawnZ = timeRef.current < 1 ? -65 : -55;
             if (Math.random() < currentDensity) {
-                if (Math.random() < ENEMY_CONFIG.SPAWN_RATIO) spawners.spawnEnemy(spawnZ);
-                else spawners.spawnObstacle(spawnZ);
+                if (Math.random() < difficultyConfig.enemyRatio) spawners.spawnEnemy(spawnZ);
+                else spawners.spawnObstacle(spawnZ, difficultyConfig.gapChance);
             } else if (Math.random() < COIN_CONFIG.SPAWN_CHANCE) {
                 spawners.spawnCoin(spawnZ);
             } else if (Math.random() < POWERUP_CONFIG.SPAWN_CHANCE) {
